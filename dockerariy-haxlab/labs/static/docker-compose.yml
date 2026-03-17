@@ -1,0 +1,94 @@
+# dockerariy-haxlab | Static Labs
+# DVWA + OWASP Juice Shop + WebGoat
+# Usage: docker compose up -d
+
+services:
+
+  # ─────────────────────────────────────────
+  # DVWA — Damn Vulnerable Web Application
+  # http://localhost:8080
+  # creds: admin / password
+  # ─────────────────────────────────────────
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    container_name: haxlab_dvwa
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - DB_SERVER=dvwa-db
+      - DB_DATABASE=dvwa
+      - DB_USERNAME=dvwa
+      - DB_PASSWORD=p@ssw0rd
+    depends_on:
+      - dvwa-db
+    networks:
+      - haxlab-net
+
+  dvwa-db:
+    image: mariadb:10.11
+    container_name: haxlab_dvwa_db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=dvwa
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=p@ssw0rd
+    networks:
+      - haxlab-net
+
+  # ─────────────────────────────────────────
+  # OWASP Juice Shop
+  # http://localhost:3000
+  # ─────────────────────────────────────────
+  juiceshop:
+    image: bkimminich/juice-shop:latest
+    container_name: haxlab_juiceshop
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    networks:
+      - haxlab-net
+
+  # ─────────────────────────────────────────
+  # WebGoat — OWASP WebGoat
+  # http://localhost:8888/WebGoat
+  # creds: guest / guest
+  # ─────────────────────────────────────────
+  webgoat:
+    image: webgoat/webgoat:latest
+    container_name: haxlab_webgoat
+    restart: unless-stopped
+    ports:
+      - "8888:8080"
+    environment:
+      - WEBGOAT_HOST=0.0.0.0
+    networks:
+      - haxlab-net
+
+  # ─────────────────────────────────────────
+  # HackBar — Attacker proxy / toolbox UI
+  # Portainer for container management
+  # http://localhost:9000
+  # ─────────────────────────────────────────
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: haxlab_portainer
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - haxlab-net
+
+networks:
+  haxlab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  portainer_data:

@@ -1,0 +1,66 @@
+name: haxlab CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-validate:
+    name: Lint & Validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install flask requests pyflakes black
+
+      - name: Syntax check — all Python files
+        run: |
+          echo "[ Checking syntax... ]"
+          find . -name "*.py" -exec python3 -m pyflakes {} \;
+
+      - name: Format check (black)
+        run: |
+          black --check --diff labs/ recon/ web-attacks/ || true
+
+      - name: Validate vuln modules exist
+        run: |
+          python3 - <<'EOF'
+          import os
+          MODULES = ["sqli","xss","ssrf","idor","cmdi","auth","lfi","upload","xxe","csrf"]
+          missing = [m for m in MODULES if not os.path.exists(f"labs/dynamic/vulns/{m}.py")]
+          if missing:
+              print(f"WARN: Missing vuln modules: {missing}")
+          else:
+              print(f"OK: All {len(MODULES)} vuln modules present")
+          EOF
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose -f labs/static/docker-compose.yml config --quiet && echo "OK: docker-compose valid"
+
+  security-check:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for hardcoded secrets (basic)
+        run: |
+          echo "Scanning for accidental secrets..."
+          # Fail if real API keys / tokens found (not the intentional fake ones)
+          if grep -rE "(AKIA[A-Z0-9]{16}|ghp_[a-zA-Z0-9]{36})" . --include="*.py" --include="*.md" --include="*.yml"; then
+            echo "FAIL: Potential real credentials found!"
+            exit 1
+          else
+            echo "OK: No real credentials detected"
+          fi

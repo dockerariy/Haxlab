@@ -1,0 +1,53 @@
+# dockerariy-haxlab .gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Docker build artifacts
+/tmp/
+.docker/
+
+# Generated dynamic lab builds
+labs/dynamic/build/
+labs/dynamic/__generated__/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (NEVER commit these)
+*.env
+.env
+.env.*
+secrets/
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Scan output / logs
+*.log
+nmap/
+scans/
+loot/
+
+# Personal notes (keep local)
+notes/
+personal/
